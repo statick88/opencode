@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test"
+import type { TerminalColors } from "@opentui/core"
 import { DEFAULT_THEMES, resolveTheme as resolveV1 } from "../../../src/theme"
+import { generateSystem } from "../../../src/theme/system"
 import { resolveThemeFile } from "../../../src/theme/v2/resolve"
-import { migrateV1 } from "../../../src/theme/v2/v1-migrate"
+import { migrateSystem, migrateV1 } from "../../../src/theme/v2/v1-migrate"
 
 test("migrates resolved V1 modes into literal V2 tokens", () => {
   const migrated = migrateV1(DEFAULT_THEMES.opencode)
@@ -83,6 +85,36 @@ test("infers chromatic hues, anchors light and dark colors, and aliases ambiguou
   expect(migrated.light.hue?.interactive).toBe("$hue.gray")
   expect(() => resolveThemeFile(migrated, "light")).not.toThrow()
   expect(() => resolveThemeFile(migrated, "dark")).not.toThrow()
+})
+
+test("keeps system palette colors literal across V2 hue steps", () => {
+  const palette = ["#15161e", "#f7768e", "#9ece6a", "#e0af68", "#7aa2f7", "#bb9af7", "#7dcfff", "#a9b1d6"]
+  const colors: TerminalColors = {
+    palette,
+    defaultForeground: "#c0caf5",
+    defaultBackground: "#1a1b26",
+    cursorColor: null,
+    mouseForeground: null,
+    mouseBackground: null,
+    tekForeground: null,
+    tekBackground: null,
+    highlightBackground: null,
+    highlightForeground: null,
+  }
+  const migrated = migrateSystem(generateSystem(colors, "dark"))
+  const resolved = resolveThemeFile(migrated, "dark")
+
+  for (const step of [100, 300, 500, 700, 900] as const) {
+    expect(resolved.hue.red[step].toInts()).toEqual([247, 118, 142, 255])
+    expect(resolved.hue.orange[step].toInts()).toEqual([224, 175, 104, 255])
+    expect(resolved.hue.yellow[step].toInts()).toEqual([224, 175, 104, 255])
+    expect(resolved.hue.green[step].toInts()).toEqual([158, 206, 106, 255])
+    expect(resolved.hue.cyan[step].toInts()).toEqual([125, 207, 255, 255])
+    expect(resolved.hue.blue[step].toInts()).toEqual([122, 162, 247, 255])
+    expect(resolved.hue.purple[step].toInts()).toEqual([187, 154, 247, 255])
+    expect(resolved.hue.accent[step].toInts()).toEqual([125, 207, 255, 255])
+    expect(resolved.hue.interactive[step].toInts()).toEqual([125, 207, 255, 255])
+  }
 })
 
 test("builds gray from V1 surfaces and text without using borders", () => {

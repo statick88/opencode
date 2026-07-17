@@ -19,7 +19,7 @@ import {
 import { generateSystem, terminalMode } from "../theme/system"
 import { createComponentTheme, type ComponentTheme } from "../theme/v2/component"
 import { resolveThemeFile } from "../theme/v2/resolve"
-import { migrateV1 } from "../theme/v2/v1-migrate"
+import { migrateSystem, migrateV1 } from "../theme/v2/v1-migrate"
 import { createEffect, createMemo, onCleanup, onMount, type Accessor } from "solid-js"
 import { createStore, produce } from "solid-js/store"
 import { createSimpleContext } from "./helper"
@@ -290,7 +290,7 @@ export const { use: useTheme, provider: ThemeProvider } = createSimpleContext({
     const values = createMemo(() => resolveTheme(source(), store.mode))
     const valuesV2 = createMemo(() => {
       const started = performance.now()
-      const file = migrateV1(source())
+      const file = sourceName() === "system" ? migrateSystem(source()) : migrateV1(source())
       themePerformance.set("Convert V1 to V2", duration(performance.now() - started))
       const resolveStarted = performance.now()
       const result = resolveThemeFile(file, store.mode, sourceName())

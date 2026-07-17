@@ -21,11 +21,20 @@ export function migrateV1(theme: ThemeJson): ThemeFile {
   }
 }
 
-function migrateMode(theme: Theme, mode: "light" | "dark"): ThemeFile["light"] {
+export function migrateSystem(theme: ThemeJson): ThemeFile {
+  return {
+    version: 2,
+    standalone: true,
+    light: migrateMode(resolveV1(theme, "light"), "light", true),
+    dark: migrateMode(resolveV1(theme, "dark"), "dark", true),
+  }
+}
+
+function migrateMode(theme: Theme, mode: "light" | "dark", system = false): ThemeFile["light"] {
   const color = (key: ThemeColor) => hex(theme[key])
   const selected = hex(selectedForeground(theme, theme.primary))
   const destructive = hex(selectedForeground(theme, theme.error))
-  const hues = inferHues(theme, mode)
+  const hues = system ? systemHues(theme) : inferHues(theme, mode)
   const text = mode === "light" ? "$hue.neutral.900" : "$hue.neutral.100"
   const textMuted = mode === "light" ? "$hue.neutral.700" : "$hue.neutral.300"
   const primary = mode === "light" ? "$hue.interactive.900" : "$hue.interactive.100"
@@ -39,11 +48,19 @@ function migrateMode(theme: Theme, mode: "light" | "dark"): ThemeFile["light"] {
       ...Object.fromEntries(
         chromaticHues.map((name) => {
           const match = hues[name]
-          return [name, match ? hueScale(match.color, mode) : "$hue.gray"]
+          return [name, match ? (system ? paletteScale(match.color) : hueScale(match.color, mode)) : "$hue.gray"]
         }),
       ),
-      accent: ambiguous(theme.accent) ? "$hue.gray" : hueScale(theme.accent, mode),
-      interactive: ambiguous(theme.primary) ? "$hue.gray" : hueScale(theme.primary, mode),
+      accent: ambiguous(theme.accent)
+        ? "$hue.gray"
+        : system
+          ? paletteScale(theme.accent)
+          : hueScale(theme.accent, mode),
+      interactive: ambiguous(theme.primary)
+        ? "$hue.gray"
+        : system
+          ? paletteScale(theme.primary)
+          : hueScale(theme.primary, mode),
       neutral: "$hue.gray",
     },
     text: {
@@ -153,6 +170,18 @@ function migrateMode(theme: Theme, mode: "light" | "dark"): ThemeFile["light"] {
   }
 }
 
+function systemHues(theme: Theme) {
+  return {
+    red: { color: theme.error, distance: 0 },
+    orange: { color: theme.warning, distance: 0 },
+    yellow: { color: theme.warning, distance: 0 },
+    green: { color: theme.success, distance: 0 },
+    cyan: { color: theme.info, distance: 0 },
+    blue: { color: theme.syntaxFunction, distance: 0 },
+    purple: { color: theme.secondary, distance: 0 },
+  }
+}
+
 function inferHues(theme: Theme, mode: "light" | "dark") {
   return [theme.accent, theme.success, theme.warning, theme.primary, theme.error, theme.info, theme.secondary].reduce<
     Partial<Record<ChromaticHue, { color: RGBA; distance: number }>>
@@ -248,6 +277,10 @@ function hueScale(color: RGBA, mode: "light" | "dark") {
       return [step, alpha === 255 ? generated : `${generated}${byte(alpha)}`]
     }),
   ) as Record<HueStep, string>
+}
+
+function paletteScale(color: RGBA) {
+  return Object.fromEntries(HueStep.literals.map((step) => [step, hex(color)])) as Record<HueStep, string>
 }
 
 function neutralScale(theme: Theme, mode: "light" | "dark") {
