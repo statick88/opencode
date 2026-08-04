@@ -1,0 +1,36 @@
+enabled: true
+instincts:
+  - name: no-hardcoded-secrets
+    description: Detect hardcoded credentials and secrets
+    pattern: "(password|secret|api_key|token)\\s*[=:]\\s*[\"'][^\"']+[\"']"
+    severity: critical
+    action: block
+    category: security
+
+  - name: no-todo-fixme
+    description: Detect TODO/FIXME/HACK comments
+    pattern: "(TODO|FIXME|HACK|XXX)"
+    severity: warning
+    action: warn
+    category: code-quality
+
+  - name: no-console-log
+    description: Detect console.log in production code
+    pattern: "console\\.log\\("
+    severity: info
+    action: log
+    category: debug
+
+  - name: no-any-type
+    description: Detect TypeScript any type usage
+    pattern: ":\\s*any\\b"
+    severity: warning
+    action: warn
+    category: type-safety
+
+  - name: no-eval
+    description: Detect eval() usage
+    pattern: "\\beval\\("
+    severity: critical
+    action: block
+    category: security
